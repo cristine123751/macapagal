@@ -1,0 +1,116 @@
+{
+  "info": {
+    "name": "Barangay Macapagal API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "auth": { "type": "noauth" },
+      "request": { "method": "GET", "url": "{{base_url}}/health" }
+    },
+    {
+      "name": "Register Resident",
+      "auth": { "type": "noauth" },
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Juan Dela Cruz\",\n  \"email\": \"juan.resident@example.com\",\n  \"password\": \"StrongPass123!\",\n  \"mobile\": \"09171234567\",\n  \"address\": \"Purok 2, Brgy. Macapagal\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Login (Save JWT)",
+      "auth": { "type": "noauth" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.access_token) { pm.environment.set('token', data.access_token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/v1/auth/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "username", "value": "{{login_id}}" },
+            { "key": "password", "value": "{{login_password}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "List Requests (401 without token)",
+      "auth": { "type": "noauth" },
+      "request": { "method": "GET", "url": "{{base_url}}/api/v1/document-requests" }
+    },
+    {
+      "name": "Create Document Request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.id) { pm.environment.set('request_id', String(data.id)); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/document-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resident_id\": 1,\n  \"document_type\": \"Barangay Clearance\",\n  \"purpose\": \"Employment\",\n  \"contact\": \"09171234567\",\n  \"note\": \"Urgent request for job application.\",\n  \"status\": \"Pending\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List / Search / Filter Requests",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/document-requests?search=Employment&status=Pending&resident_id=1"
+      }
+    },
+    {
+      "name": "Patch Status (Staff only)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/document-requests/{{request_id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"Approved\"\n}" }
+      }
+    },
+    {
+      "name": "Invalid Status (422)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/document-requests/{{request_id}}",
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"Done\"\n}" }
+      }
+    },
+    {
+      "name": "Delete Request (Staff only)",
+      "request": { "method": "DELETE", "url": "{{base_url}}/api/v1/document-requests/{{request_id}}" }
+    },
+    { "name": "List Complaints", "request": { "method": "GET", "url": "{{base_url}}/api/v1/complaints" } },
+    { "name": "List Announcements", "request": { "method": "GET", "url": "{{base_url}}/api/v1/announcements" } },
+    { "name": "List Officials & Tanods", "request": { "method": "GET", "url": "{{base_url}}/api/v1/barangay-officials" } }
+  ]
+}
